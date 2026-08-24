@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unified Agent Registry &amp; AI Control Tower — Docusign</title>
+<style>
+:root{
+  --ink:#F8F3F0; --surface:#FFFFFF; --surface2:#EFE9FF; --cobalt:#4C00FF;
+  --mist:#3B1A9E; --white:#130032; --poppy:#A32D2D; --lime:#0F6E56;
+  --line:rgba(19,0,50,.13); --line2:rgba(19,0,50,.24);
+  --dim:rgba(19,0,50,.66); --dimmer:rgba(19,0,50,.46);
+  --mono:"SFMono-Regular",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:"DS Indigo","Helvetica Neue",Arial,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ink); color:var(--white); font-family:var(--sans);
+  font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--mist); outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+/* ---------- masthead ---------- */
+header.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(248,243,240,.92);backdrop-filter:blur(8px);z-index:40}
+.top-in{display:flex;align-items:center;gap:24px;height:64px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand .mark{width:10px;height:10px;background:var(--cobalt);border-radius:2px;transform:translateY(-2px)}
+.brand h1{font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+.brand span{font-size:11px;color:var(--dimmer);font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em}
+nav.tabs{display:flex;gap:2px;margin-left:auto}
+nav.tabs button{padding:7px 14px;border-radius:999px;color:var(--dim);font-size:13px}
+nav.tabs button[aria-selected="true"]{background:var(--cobalt);color:#fff}
+nav.tabs button:hover{color:var(--white)}
+.who{font-size:12px;color:var(--dimmer);font-family:var(--mono)}
+
+/* ---------- shared bits ---------- */
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dimmer)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-family:var(--mono);padding:3px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--dim);white-space:nowrap}
+.pill.cert{border-color:rgba(15,110,86,.42);color:var(--lime)}
+.pill.eval{border-color:rgba(59,26,158,.38);color:var(--mist)}
+.pill.reg{border-color:var(--line2);color:var(--dimmer)}
+.pill.dep{border-color:rgba(163,45,45,.42);color:var(--poppy)}
+.pill.plat{border-color:transparent;background:rgba(76,0,255,.08);color:var(--mist)}
+code,.mono{font-family:var(--mono)}
+.path{font-family:var(--mono);font-size:12.5px;color:var(--white)}
+.path .dom{color:var(--mist)}
+.path .dot{color:var(--dimmer)}
+.muted{color:var(--dim)}
+.small{font-size:12px}
+h2.sec{font-size:20px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--dim);font-size:13px;margin:0 0 20px;max-width:70ch}
+section.view{display:none;padding:32px 0 72px}
+section.view.on{display:block}
+
+/* ---------- NOVA ---------- */
+.ask-shell{max-width:820px;margin:0 auto}
+.ask-h{font-size:34px;font-weight:600;letter-spacing:-.02em;margin:36px 0 8px;text-align:center}
+.ask-h em{font-style:normal;color:var(--mist)}
+.ask-sub{text-align:center;color:var(--dim);margin:0 0 28px}
+.ask-box{display:flex;align-items:center;gap:12px;border:1px solid var(--line2);background:var(--surface);border-radius:12px;padding:14px 16px}
+.ask-box:focus-within{border-color:var(--cobalt);box-shadow:0 0 0 3px rgba(76,0,255,.15)}
+.ask-box input{flex:1;background:none;border:none;color:var(--white);font-size:16px;outline:none;font-family:inherit}
+.ask-box input::placeholder{color:var(--dimmer)}
+.ask-box .go{background:var(--cobalt);color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:center}
+.chips button{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--dim)}
+.chips button:hover{border-color:var(--mist);color:var(--white)}
+
+.trace{margin-top:36px;border-top:1px solid var(--line);padding-top:24px}
+.hop{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);opacity:0;transform:translateY(4px);transition:opacity .28s ease,transform .28s ease}
+.hop.in{opacity:1;transform:none}
+.hop .stage{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dimmer);padding-top:2px}
+.hop .body{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.hop .lbl{font-family:var(--mono);font-size:13px}
+.hop .note{font-size:12px;color:var(--dim)}
+.answer{margin-top:24px;padding:20px;border-left:2px solid var(--cobalt);background:rgba(76,0,255,.055);border-radius:0 10px 10px 0;opacity:0;transition:opacity .3s ease}
+.answer.in{opacity:1}
+.answer p{margin:0 0 12px}
+.answer .attrib{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:12px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+.gate{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:40px}
+.gate .g{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.gate .g b{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.gate .g span{font-size:12px;color:var(--dim)}
+
+/* ---------- filters + table ---------- */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.filters input[type=search]{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--white);min-width:230px;font-family:inherit;outline:none}
+.filters select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--white);font-family:inherit;font-size:12.5px}
+.filters .count{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--dimmer)}
+table{width:100%;border-collapse:collapse}
+thead th{text-align:left;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dimmer);font-weight:400;padding:0 10px 8px;border-bottom:1px solid var(--line2);white-space:nowrap}
+thead th.sortable{cursor:pointer}
+thead th.sortable:hover{color:var(--mist)}
+tbody td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:rgba(76,0,255,.045)}
+.grp td{background:var(--surface2);font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);padding:8px 10px}
+.grp td span{color:var(--dimmer);text-transform:none;letter-spacing:0}
+.runs{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;justify-content:flex-end}
+.bar{height:4px;background:var(--cobalt);border-radius:2px;min-width:2px}
+.acc{font-family:var(--mono);font-size:12.5px}
+.acc.none{color:var(--dimmer)}
+.acc b{font-weight:600}
+.nm{display:flex;flex-direction:column;gap:2px}
+.nm .native{font-size:11px;color:var(--dimmer);font-family:var(--mono);max-width:44ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- drawer ---------- */
+.scrim{position:fixed;inset:0;background:rgba(19,0,50,.32);opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--surface);border-left:1px solid var(--line2);transform:translateX(100%);transition:transform .26s cubic-bezier(.4,0,.2,1);z-index:60;overflow-y:auto}
+.drawer.on{transform:none}
+.drawer .dh{padding:22px 24px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+.drawer .dh .x{position:absolute;top:18px;right:18px;color:var(--dim);font-size:18px;line-height:1}
+.drawer .db{padding:22px 24px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:22px}
+.mgrid div{background:var(--surface);padding:14px}
+.mgrid .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dimmer)}
+.mgrid .v{font-size:21px;font-weight:600;letter-spacing:-.01em;margin-top:3px}
+.mgrid .v small{font-size:11px;font-weight:400;color:var(--dim);margin-left:5px}
+.mgrid .v.pending{font-size:13px;font-weight:400;color:var(--dimmer);margin-top:8px}
+dl.kv{display:grid;grid-template-columns:132px 1fr;gap:9px 14px;margin:0 0 22px;font-size:12.5px}
+dl.kv dt{color:var(--dimmer);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding-top:2px}
+dl.kv dd{margin:0}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px}
+.steps span{font-size:11px;font-family:var(--mono);padding:4px 9px;border-radius:5px;border:1px solid var(--line);color:var(--dimmer)}
+.steps span.done{border-color:rgba(15,110,86,.4);color:var(--lime)}
+.steps span.now{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{border:1px solid var(--line2);border-radius:8px;padding:8px 14px;font-size:12.5px;color:var(--dim)}
+.acts button.pri{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+
+/* ---------- control tower ---------- */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:32px}
+.tile{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tile .k{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--dimmer)}
+.tile .v{font-size:27px;font-weight:600;letter-spacing:-.02em;margin:6px 0 2px}
+.tile .v.pend{font-size:14px;font-weight:400;color:var(--dimmer);letter-spacing:0;margin-top:12px}
+.tile .d{font-size:11.5px;color:var(--dim)}
+.tile .d.up{color:var(--lime)}
+.two{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;margin-bottom:32px}
+.panel{padding:20px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.panel h3{font-size:13px;font-weight:600;margin:0 0 3px}
+.panel .ph{font-size:12px;color:var(--dim);margin:0 0 16px}
+.gap{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.gap b{font-family:var(--mono);font-size:15px;min-width:56px}
+.gap .t{font-size:12.5px;flex:1}
+.gap .t em{font-style:normal;color:var(--dim);display:block;font-size:11.5px}
+.tree{font-family:var(--mono);font-size:12.5px}
+.tree .n{display:flex;align-items:center;gap:8px;padding:5px 0}
+.tree .n .g{flex:1;height:1px;background:var(--line)}
+.tree .n .r{color:var(--dim);font-size:11.5px}
+.tree .l1{padding-left:0}
+.tree .l2{padding-left:18px}
+.tree .l3{padding-left:36px;color:var(--dim)}
+.tree .l1 .lbl{color:var(--white);font-weight:600}
+.tree .l2 .lbl{color:var(--mist)}
+.phases{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ph-c{background:var(--surface);padding:14px}
+.ph-c.now{background:rgba(76,0,255,.07)}
+.ph-c .n{font-family:var(--mono);font-size:10.5px;color:var(--dimmer);letter-spacing:.07em}
+.ph-c .w{font-size:11.5px;color:var(--mist);font-family:var(--mono);margin:4px 0 6px}
+.ph-c .t{font-size:12.5px;font-weight:600;margin-bottom:4px}
+.ph-c .x{font-size:11.5px;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--dimmer);font-size:11.5px;font-family:var(--mono)}
+@media (max-width:1000px){
+  .two,.tiles,.gate{grid-template-columns:1fr 1fr}
+  .phases{grid-template-columns:repeat(3,1fr)}
+  .native{display:none}
+}
+@media (max-width:700px){
+  .tiles,.gate,.two{grid-template-columns:1fr}
+  .top-in{height:auto;flex-wrap:wrap;gap:10px;padding:12px 0}
+  nav.tabs{margin-left:0;width:100%}
+  .who{display:none}
+  .ask-h{font-size:24px}
+  .hop{grid-template-columns:1fr;gap:4px}
+  th.hide-s,td.hide-s{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap top-in">
+  <div class="brand"><i class="mark"></i>
+    <h1>Agent Registry &amp; AI Control Tower</h1>
+    <span>Docusign</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-view="nova">Nova</button>
+    <button role="tab" aria-selected="false" data-view="registry">Registry</button>
+    <button role="tab" aria-selected="false" data-view="tower">Control tower</button>
+  </nav>
+  <span class="who">mockup · not live data</span>
+</div></header>
+
+<!-- ============ NOVA ============ -->
+<section class="view on" id="v-nova"><div class="wrap ask-shell">
+  <h2 class="ask-h">Ask Nova. <em>It finds the agent.</em></h2>
+  <p class="ask-sub">One front door for every employee. You don't need to know which agent handles it.</p>
+
+  <div class="ask-box">
+    <input id="ask" placeholder="Ask anything — “refresh the CW forecast for EMEA”" aria-label="Ask Nova">
+    <button class="go" id="askGo">Ask</button>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="trace" id="trace" hidden>
+    <div class="eyebrow" style="margin-bottom:12px">Routing trace</div>
+    <div id="hops"></div>
+    <div class="answer" id="answer">
+      <p id="ansText"></p>
+      <div class="attrib" id="ansAttrib"></div>
+    </div>
+  </div>
+
+  <div class="gate">
+    <div class="g"><b id="gCert">—</b><span>agents certified and routable by Nova</span></div>
+    <div class="g"><b id="gTot">513</b><span>agents in the registry across 2 platforms</span></div>
+    <div class="g"><b>0</b><span>uncertified agents Nova will route to</span></div>
+  </div>
+  <p class="small muted" style="margin-top:14px">Nova selects a sub-agent by matching the request against each agent's name and description in the registry. Certification is the routing gate — the registry is Nova's routing table, not a report about it.</p>
+</div></section>
+
+<!-- ============ REGISTRY ============ -->
+<section class="view" id="v-registry"><div class="wrap">
+  <div class="eyebrow">Registry</div>
+  <h2 class="sec">Every agent, on any platform</h2>
+  <p class="sub">What exists, who owns it, how well it performs. Click any row for evaluation detail.</p>
+
+  <div class="filters">
+    <input type="search" id="q" placeholder="Search name, owner, capability">
+    <select id="fDept"></select>
+    <select id="fPlat"></select>
+    <select id="fState"></select>
+    <select id="fGroup">
+      <option value="dept">Group by department</option>
+      <option value="plat">Group by platform</option>
+      <option value="domain">Group by Nova domain</option>
+      <option value="none">No grouping</option>
+    </select>
+    <select id="fPeriod">
+      <option>Last 30 days</option><option>Last 90 days</option><option>FY to date</option>
+    </select>
+    <span class="count" id="count"></span>
+  </div>
+
+  <table>
+    <thead><tr>
+      <th>Canonical name</th>
+      <th class="hide-s">Platform</th>
+      <th class="hide-s">Department</th>
+      <th class="hide-s">Owner</th>
+      <th class="sortable" id="sortRuns" style="text-align:right">Runs ▾</th>
+      <th>Lifecycle</th>
+      <th class="sortable" id="sortAcc">AI accuracy</th>
+    </tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div></section>
+
+<!-- ============ CONTROL TOWER ============ -->
+<section class="view" id="v-tower"><div class="wrap">
+  <div class="eyebrow">Control tower</div>
+  <h2 class="sec">Should this be running?</h2>
+  <p class="sub">Governance view: lifecycle, evaluation results, cost, and what to retire.</p>
+
+  <div class="tiles">
+    <div class="tile"><div class="k">Agents registered</div><div class="v">513</div><div class="d">2 platforms live · 3 planned</div></div>
+    <div class="tile"><div class="k">Monthly runs</div><div class="v">13,042</div><div class="d up">+42.8% on July</div></div>
+    <div class="tile"><div class="k">Certified share</div><div class="v">6.4%</div><div class="d">33 of 513 · routable by Nova</div></div>
+    <div class="tile"><div class="k">Cost per run</div><div class="v pend">Phase 2 · Snowflake telemetry</div></div>
+    <div class="tile"><div class="k">AI accuracy (certified)</div><div class="v">91.4%</div><div class="d">33 agents with a golden eval set</div></div>
+    <div class="tile"><div class="k">Hallucination rate</div><div class="v">2.8%</div><div class="d">groundedness check + spot audit</div></div>
+    <div class="tile"><div class="k">Completion rate</div><div class="v">88.1%</div><div class="d">no error, timeout or takeover</div></div>
+    <div class="tile"><div class="k">Latency p95</div><div class="v">6.4s</div><div class="d">p50 2.1s · to final response</div></div>
+  </div>
+
+  <div class="two">
+    <div class="panel">
+      <h3>Blocking data gaps</h3>
+      <p class="ph">Optional metadata does not get filled in. Phase 1 makes these required at registration.</p>
+      <div class="gap"><b>135</b><div class="t">No department<em>Cannot be grouped, cannot be governed</em></div><span class="pill dep">blocking</span></div>
+      <div class="gap"><b>513</b><div class="t">No AOP initiative<em>100% of the estate — the key design lesson</em></div><span class="pill dep">blocking</span></div>
+      <div class="gap"><b>3</b><div class="t">Conflicting run totals<em>13,042 / 12,649 / 25,512 with no stated window</em></div><span class="pill dep">bug</span></div>
+      <div class="gap"><b>1</b><div class="t">No description<em>Cannot be selected by Nova or by search</em></div><span class="pill dep">blocking</span></div>
+      <div class="gap"><b>480</b><div class="t">No golden eval set<em>Accuracy and hallucination rate stay empty until owners supply one</em></div><span class="pill eval">phase 2</span></div>
+    </div>
+    <div class="panel">
+      <h3>Nova hierarchy</h3>
+      <p class="ph">What an employee browses is what Nova routes. Counts are certified agents behind each node.</p>
+      <div class="tree" id="tree"></div>
+    </div>
+  </div>
+
+  <div class="eyebrow" style="margin-bottom:10px">Roadmap</div>
+  <div class="phases">
+    <div class="ph-c now"><div class="n">Phase 0</div><div class="w">Now</div><div class="t">Inventory and usage</div><div class="x">Glean + CrewAI ingest. 513 agents, 13k runs reported.</div></div>
+    <div class="ph-c"><div class="n">Phase 1</div><div class="w">Sep–Oct 26</div><div class="t">Data quality and naming</div><div class="x">Canonical names, required fields, one run definition, lifecycle states.</div></div>
+    <div class="ph-c"><div class="n">Phase 2</div><div class="w">Nov 26–Jan 27</div><div class="t">Platforms and evaluation</div><div class="x">Cortex, Agentforce, ServiceNow. Eval harness, cost reporting.</div></div>
+    <div class="ph-c"><div class="n">Phase 3</div><div class="w">Feb–Apr 27</div><div class="t">Nova pilot</div><div class="x">Gateway, orchestrator, Sales + HR routers. Certification gates routing.</div></div>
+    <div class="ph-c"><div class="n">Phase 4</div><div class="w">May–Jul 27</div><div class="t">Nova scale</div><div class="x">All domains, guardrails, control tower actions on evidence.</div></div>
+    <div class="ph-c"><div class="n">Phase 5</div><div class="w">H2 2027</div><div class="t">Skills registry</div><div class="x">Same lifecycle applied to skills, existing naming standard adopted as-is.</div></div>
+  </div>
+</div></section>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Agent detail"></aside>
+
+<footer><div class="wrap">Unified Agent Registry &amp; AI Control Tower · Docusign · mockup, illustrative data</div></footer>
+
+<script>
+/* ---------------- data ---------------- */
+const AGENTS = [
+ {n:"Nova.Sales.forecast-update",d:"Sales",dom:"Sales",dl:"Forecast update",plat:"Glean",owner:"D. Raghavan",runs:3120,state:"Certified",acc:94,hall:1.9,comp:96,p50:2.1,p95:5.8,mau:412,cost:.042,native:"cw-forecast-update",scope:"Sales, Sales Ops",desc:"Pulls live open pipeline from Snowflake, runs the stage-based CW GNACV model across all regions, produces a Slack-ready forecast update."},
+ {n:"Nova.Org.daily-action-summary",d:"Cross-functional",dom:"Org",dl:"Daily action summary",plat:"Glean",owner:"A. Menon",runs:2870,state:"Certified",acc:90,hall:3.1,comp:93,p50:1.6,p95:4.2,mau:1180,cost:.018,native:"My Daily Action Items (Pilot)",scope:"All employees",desc:"Summarises open action items across mail, calendar and Jira into a morning digest."},
+ {n:"Nova.Sales.inbound-lead-qualification",d:"Sales",dom:"Sales",dl:"Inbound lead qualification",plat:"CrewAI",owner:"P. Suresh",runs:1240,state:"Evaluated",acc:87,hall:4.4,comp:90,p50:3.4,p95:8.1,mau:96,cost:.11,native:"DTS_GDA_DAE_PROD_CREW-AGENT_xdr_inbound_agent",scope:"Sales Development",desc:"Scores inbound leads against ICP criteria and drafts the first-touch response."},
+ {n:"Nova.Sales.trial-inbound-response",d:"Sales",dom:"Sales",dl:"Trial inbound response",plat:"CrewAI",owner:"—",runs:680,state:"Registered",acc:null,native:"uki_anz_singapore_RoEMEA_trial inbound agent",scope:"unset",desc:"Responds to trial sign-up enquiries across UKI, ANZ and Singapore."},
+ {n:"Nova.Success.renewal-risk-summary",d:"Customer Success",dom:"Success",dl:"Renewal risk summary",plat:"Glean",owner:"L. Ferreira",runs:940,state:"Certified",acc:92,hall:2.2,comp:91,p50:2.8,p95:6.9,mau:210,cost:.055,native:"renewal-prep",scope:"Customer Success",desc:"Assembles renewal risk brief from account health, support cases and usage trend."},
+ {n:"Nova.Success.case-triage",d:"Customer Success",dom:"Success",dl:"Case triage",plat:"Glean",owner:"L. Ferreira",runs:820,state:"Evaluated",acc:89,hall:3.6,comp:87,p50:1.9,p95:5.1,mau:164,cost:.031,native:"case-triage-v2",scope:"Support, Customer Success",desc:"Classifies inbound support cases by product area, severity and routing queue."},
+ {n:"Nova.HR.Benefits.enrolment-summary",d:"People",dom:"HR",dl:"Benefits enrolment summary",plat:"Glean",owner:"S. Whitfield",runs:610,state:"Certified",acc:95,hall:1.1,comp:97,p50:1.4,p95:3.6,mau:530,cost:.012,native:"benefits-helper",scope:"All employees",desc:"Answers benefits enrolment questions from the current plan documents."},
+ {n:"Nova.HR.interview-summary",d:"People",dom:"HR",dl:"Interview summary",plat:"Glean",owner:"S. Whitfield",runs:430,state:"Evaluated",acc:88,hall:3.9,comp:92,p50:2.6,p95:6.2,mau:88,cost:.048,native:"interview-notes",scope:"Recruiting, Hiring managers",desc:"Turns interview notes into a structured scorecard against the role rubric."},
+ {n:"Nova.Finance.expense-report-audit",d:"Finance",dom:"Finance",dl:"Expense report audit",plat:"CrewAI",owner:"R. Oyelaran",runs:390,state:"Certified",acc:93,hall:1.4,comp:95,p50:2.2,p95:5.4,mau:41,cost:.067,native:"expense-audit-crew",scope:"Finance",desc:"Reviews submitted expense reports against policy and flags exceptions for review."},
+ {n:"Nova.Finance.journal-entry-prep",d:"Finance",dom:"Finance",dl:"Journal entry prep",plat:"Glean",owner:"R. Oyelaran",runs:280,state:"Registered",acc:null,native:"je-prep",scope:"Controllership",desc:"Drafts recurring journal entries from the close checklist and prior-period support."},
+ {n:"Nova.Legal.nda-triage",d:"Legal",dom:"Legal",dl:"NDA triage",plat:"Glean",owner:"K. Bhatt",runs:340,state:"Certified",acc:96,hall:0.8,comp:98,p50:1.8,p95:4.4,mau:73,cost:.029,native:"legal-nda-triage",scope:"Legal, Sales",desc:"Classifies inbound NDAs green, yellow or red against the standard playbook."},
+ {n:"Nova.Legal.contract-review",d:"Legal",dom:"Legal",dl:"Contract review",plat:"Glean",owner:"K. Bhatt",runs:290,state:"Evaluated",acc:85,hall:5.2,comp:86,p50:4.8,p95:11.2,mau:52,cost:.14,native:"contract-review",scope:"Legal",desc:"Reviews inbound customer agreements against playbook positions and drafts redlines."},
+ {n:"Nova.Data.snowflake-query",d:"Data and Analytics",dom:"Data",dl:"Snowflake query",plat:"Glean",owner:"M. Iyer",runs:520,state:"Certified",acc:91,hall:2.6,comp:89,p50:3.1,p95:7.8,mau:148,cost:.058,native:"snowflake-connector",scope:"Data, Analytics",desc:"Translates a business question into governed SQL against the semantic layer."},
+ {n:"Nova.Data.pipeline-health-check",d:"Data and Analytics",dom:"Data",dl:"Pipeline health check",plat:"CrewAI",owner:"M. Iyer",runs:210,state:"Registered",acc:null,native:"DTS_DAE_PROD_pipeline_monitor",scope:"Data Engineering",desc:"Checks nightly pipeline runs for failures and drafts the incident summary."},
+ {n:"Nova.Marketing.campaign-brief",d:"Marketing",dom:"Marketing",dl:"Campaign brief",plat:"Glean",owner:"J. Okafor",runs:260,state:"Evaluated",acc:86,hall:4.8,comp:88,p50:2.9,p95:7.1,mau:64,cost:.052,native:"campaign-brief-gen",scope:"Marketing",desc:"Drafts a campaign brief from the segment, offer and prior-quarter performance."},
+ {n:"Nova.Marketing.competitor-research",d:"Marketing",dom:"Marketing",dl:"Competitor research",plat:"Glean",owner:"—",runs:150,state:"Registered",acc:null,native:"compete-intel",scope:"unset",desc:"Compiles competitor positioning changes from public sources and win-loss notes."},
+ {n:"Nova.Engineering.pull-request-review",d:"Engineering",dom:"Engineering",dl:"Pull request review",plat:"CrewAI",owner:"T. Pham",runs:470,state:"Certified",acc:90,hall:2.4,comp:94,p50:5.2,p95:12.6,mau:186,cost:.09,native:"pr-review-crew",scope:"Engineering",desc:"Reviews pull requests for test coverage, security patterns and style violations."},
+ {n:"Nova.Engineering.incident-summary",d:"Engineering",dom:"Engineering",dl:"Incident summary",plat:"CrewAI",owner:"T. Pham",runs:180,state:"Evaluated",acc:89,hall:3.2,comp:90,p50:3.8,p95:9.4,mau:74,cost:.083,native:"incident-postmortem",scope:"Engineering, SRE",desc:"Assembles a production incident timeline and draft post-mortem from alerts and chat."},
+ {n:"Nova.Security.access-review",d:"Security",dom:"Security",dl:"Access review",plat:"Glean",owner:"V. Krishnan",runs:120,state:"Certified",acc:97,hall:0.6,comp:99,p50:1.7,p95:3.9,mau:22,cost:.021,native:"access-review-helper",scope:"Security",desc:"Summarises entitlement changes for quarterly access certification."},
+ {n:"Nova.Sales.planning-scenario",d:"Sales",dom:"Sales",dl:"Planning scenario",plat:"Glean",owner:"D. Raghavan",runs:95,state:"Registered",acc:null,native:"fy28-planning",scope:"Sales Ops",desc:"Models territory and quota scenarios for annual planning."},
+ {n:"Nova.Sales.question-response",d:"Sales",dom:"Sales",dl:"Question response",plat:"Glean",owner:"—",runs:60,state:"Deprecated",acc:null,native:"sofia-prep",scope:"unset",desc:"Drafts responses to inbound customer questions. Named after an individual; zero runs in 90 days."},
+ {n:"Nova.Org.task-decomposition",d:"Cross-functional",dom:"Org",dl:"Task decomposition",plat:"Glean",owner:"A. Menon",runs:75,state:"Registered",acc:null,native:"breakdown",scope:"All employees",desc:"Breaks a goal into a sequenced task list with owners and dependencies."},
+ {n:"Nova.Sales.ai-blocker-tracking",d:"Sales",dom:"Sales",dl:"AI blocker tracking",plat:"CrewAI",owner:"P. Suresh",runs:40,state:"Deprecated",acc:null,native:"blockers",scope:"unset",desc:"Tracked adoption blockers. Superseded; single-noun name could not be selected reliably."},
+ {n:"Nova.Org.drive-file-management",d:"Cross-functional",dom:"Org",dl:"Drive file management",plat:"Glean",owner:"A. Menon",runs:210,state:"Registered",acc:null,native:"gdrive",scope:"All employees",desc:"Finds, moves and shares Drive files on request."}
+];
+
+const ORDER=["Registered","Evaluated","Certified","Deprecated"];
+const CLS={Certified:"cert",Evaluated:"eval",Registered:"reg",Deprecated:"dep"};
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));
+  document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+b.dataset.view));
+  window.scrollTo({top:0});
+});
+
+/* ---------------- nova ---------------- */
+const SCENARIOS=[
+ {q:"Refresh the CW forecast for EMEA",dom:"Sales",router:"Nova-Sales",agent:"Nova.Sales.forecast-update",
+  a:"EMEA closed-won GNACV is tracking at $41.2M against a $44.0M target — 93.6% of plan, up 4.1 points week on week. Two deals above $1M slipped to next quarter. Slack-ready summary drafted."},
+ {q:"What changed in my benefits enrolment this year?",dom:"HR",router:"Nova-HR",agent:"Nova.HR.Benefits.enrolment-summary",
+  a:"Three changes for the 2027 plan year: the HDHP deductible rises, dependent care FSA limits increase, and vision moves to a new carrier. Enrolment closes 14 November."},
+ {q:"Is this NDA safe to sign?",dom:"Legal",router:"Nova-Legal",agent:"Nova.Legal.nda-triage",
+  a:"Amber. Mutual, two-year term, standard carveouts present — but clause 7 adds a 12-month non-solicit, which sits outside standard delegated authority. Route to counsel before signature."},
+ {q:"Which renewals are at risk this quarter?",dom:"Success",router:"Nova-Success",agent:"Nova.Success.renewal-risk-summary",
+  a:"Nine accounts flagged, $6.8M ARR. Common driver is a drop in envelope volume after an admin change. Three have open P1 cases older than 14 days."}
+];
+const chips=document.getElementById("chips");
+SCENARIOS.forEach(s=>{const b=document.createElement("button");b.textContent=s.q;b.onclick=()=>run(s);chips.appendChild(b)});
+
+function certified(){return AGENTS.filter(a=>a.state==="Certified")}
+document.getElementById("gCert").textContent=33;
+
+function hop(stage,body,delay){
+  const d=document.createElement("div");d.className="hop";
+  d.innerHTML='<div class="stage">'+stage+'</div><div class="body">'+body+'</div>';
+  document.getElementById("hops").appendChild(d);
+  setTimeout(()=>d.classList.add("in"),delay);
+}
+function fmtPath(n){
+  const p=n.split(".");
+  return '<span class="path">'+p.map((x,i)=>(i===0?'<span class="dom">'+x+'</span>':x)).join('<span class="dot">.</span>')+'</span>';
+}
+function run(s){
+  const t=document.getElementById("trace");t.hidden=false;
+  document.getElementById("hops").innerHTML="";
+  const ans=document.getElementById("answer");ans.classList.remove("in");
+  document.getElementById("ask").value=s.q;
+  hop("Gateway",'<span class="lbl">Token validated</span><span class="pill">entitlements resolved</span><span class="note">OBO propagation on</span>',60);
+  hop("Nova",'<span class="lbl">Intent → '+s.dom+'</span><span class="note">semantic classification over registry descriptions</span>',420);
+  hop("Domain router",'<span class="lbl">'+s.router+'</span><span class="note">sub-intent parsed, certified candidates only</span>',780);
+  const ag=AGENTS.find(a=>a.n===s.agent)||{acc:92,p50:2.2};
+  hop("Agent",fmtPath(s.agent)+'<span class="pill cert">Certified</span><span class="note">accuracy '+(ag.acc||"—")+'% · p50 '+ag.p50+'s</span>',1140);
+  setTimeout(()=>{
+    document.getElementById("ansText").textContent=s.a;
+    document.getElementById("ansAttrib").innerHTML=
+      'Answered by '+fmtPath(s.agent)+'<span class="pill plat">'+(ag.plat||"Glean")+'</span><span class="pill">owner '+(ag.owner||"—")+'</span><span class="pill">v1.4</span>'+
+      '<button class="pill" style="cursor:pointer" onclick="openDrawer(\''+s.agent+'\')">View in registry →</button>';
+    ans.classList.add("in");
+  },1500);
+}
+document.getElementById("askGo").onclick=()=>{
+  const v=document.getElementById("ask").value.trim().toLowerCase();
+  let s=SCENARIOS.find(x=>x.q.toLowerCase()===v);
+  if(!s){
+    if(/nda|contract|legal|sign/.test(v))s=SCENARIOS[2];
+    else if(/benefit|leave|payroll|hr|enrol/.test(v))s=SCENARIOS[1];
+    else if(/renew|churn|case|customer/.test(v))s=SCENARIOS[3];
+    else s=SCENARIOS[0];
+  }
+  run(s);
+};
+document.getElementById("ask").addEventListener("keydown",e=>{if(e.key==="Enter")document.getElementById("askGo").click()});
+
+/* ---------------- registry ---------------- */
+const uniq=(k)=>[...new Set(AGENTS.map(a=>a[k]))].sort();
+function fill(sel,label,vals){
+  const s=document.getElementById(sel);
+  s.innerHTML='<option value="">'+label+'</option>'+vals.map(v=>'<option>'+v+'</option>').join("");
+  s.onchange=render;
+}
+fill("fDept","All departments",uniq("d"));
+fill("fPlat","All platforms",uniq("plat"));
+fill("fState","All lifecycle states",ORDER);
+document.getElementById("fGroup").onchange=render;
+document.getElementById("q").oninput=render;
+let sortKey="runs";
+document.getElementById("sortRuns").onclick=()=>{sortKey="runs";render()};
+document.getElementById("sortAcc").onclick=()=>{sortKey="acc";render()};
+
+const MAXR=Math.max(...AGENTS.map(a=>a.runs));
+function accCell(a){
+  if(a.acc==null)return '<span class="acc none">— eval set needed</span>';
+  return '<span class="acc"><b>'+a.acc+'%</b></span>';
+}
+function render(){
+  const q=document.getElementById("q").value.toLowerCase();
+  const fd=document.getElementById("fDept").value, fp=document.getElementById("fPlat").value, fs=document.getElementById("fState").value;
+  let list=AGENTS.filter(a=>
+    (!fd||a.d===fd)&&(!fp||a.plat===fp)&&(!fs||a.state===fs)&&
+    (!q||(a.n+a.owner+a.dl+a.desc+a.native).toLowerCase().includes(q)));
+  list.sort((x,y)=>sortKey==="runs"?y.runs-x.runs:((y.acc??-1)-(x.acc??-1)));
+  const g=document.getElementById("fGroup").value;
+  const key=a=>g==="dept"?a.d:g==="plat"?a.plat:g==="domain"?"Nova."+a.dom:"";
+  const tb=document.getElementById("rows");tb.innerHTML="";
+  let last=null;
+  list.forEach(a=>{
+    const k=key(a);
+    if(g!=="none"&&k!==last){
+      last=k;
+      const runs=list.filter(x=>key(x)===k).reduce((s,x)=>s+x.runs,0);
+      const n=list.filter(x=>key(x)===k).length;
+      tb.insertAdjacentHTML("beforeend",'<tr class="grp"><td colspan="7">'+k+' <span>· '+n+' agents · '+runs.toLocaleString()+' runs</span></td></tr>');
+    }
+    const tr=document.createElement("tr");
+    tr.innerHTML=
+      '<td><div class="nm">'+fmtPath(a.n)+'<span class="native">was: '+a.native+'</span></div></td>'+
+      '<td class="hide-s"><span class="pill plat">'+a.plat+'</span></td>'+
+      '<td class="hide-s small muted">'+a.d+'</td>'+
+      '<td class="hide-s small '+(a.owner==="—"?"":"")+'">'+(a.owner==="—"?'<span class="pill dep">no owner</span>':a.owner)+'</td>'+
+      '<td><div class="runs">'+a.runs.toLocaleString()+'<i class="bar" style="width:'+Math.max(2,Math.round(a.runs/MAXR*54))+'px"></i></div></td>'+
+      '<td><span class="pill '+CLS[a.state]+'">'+a.state+'</span></td>'+
+      '<td>'+accCell(a)+'</td>';
+    tr.onclick=()=>openDrawer(a.n);
+    tb.appendChild(tr);
+  });
+  document.getElementById("count").textContent=list.length+" of 513 shown · illustrative sample";
+}
+render();
+
+/* ---------------- drawer ---------------- */
+const scrim=document.getElementById("scrim"), drawer=document.getElementById("drawer");
+function metric(k,v,note){return '<div><div class="k">'+k+'</div><div class="v">'+v+(note?'<small>'+note+'</small>':'')+'</div></div>'}
+function pending(k){return '<div><div class="k">'+k+'</div><div class="v pending">Awaiting golden eval set</div></div>'}
+window.openDrawer=function(name){
+  const a=AGENTS.find(x=>x.n===name);if(!a)return;
+  const steps=["Draft","Registered","Security reviewed","Evaluated","Certified","Published","Deprecated"];
+  const reached=a.state==="Certified"?5:a.state==="Evaluated"?4:a.state==="Deprecated"?7:2;
+  drawer.innerHTML=
+   '<div class="dh"><button class="x" aria-label="Close">✕</button>'+
+     '<div class="eyebrow" style="margin-bottom:8px">'+a.d+' · '+a.plat+'</div>'+
+     '<div style="font-size:17px;font-weight:600;margin-bottom:8px">'+a.dl+'</div>'+
+     fmtPath(a.n)+'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><span class="pill '+CLS[a.state]+'">'+a.state+'</span><span class="pill">v1.4</span><span class="pill">'+a.runs.toLocaleString()+' runs / 30d</span></div>'+
+   '</div><div class="db">'+
+     '<p class="small muted" style="margin-top:0">'+a.desc+'</p>'+
+     '<div class="eyebrow" style="margin:20px 0 10px">Evaluation and performance</div>'+
+     '<div class="mgrid">'+
+       (a.acc!=null?metric("AI accuracy",a.acc+"%","golden set, n=120"):pending("AI accuracy"))+
+       (a.acc!=null?metric("Hallucination rate",a.hall+"%","groundedness"):pending("Hallucination rate"))+
+       (a.acc!=null?metric("Completion rate",a.comp+"%"):pending("Completion rate"))+
+       (a.acc!=null?metric("Latency","p95 "+a.p95+"s","p50 "+a.p50+"s"):pending("Latency"))+
+       (a.acc!=null?metric("Monthly active users",a.mau.toLocaleString()):pending("Monthly active users"))+
+       (a.acc!=null?metric("Cost per run","$"+a.cost.toFixed(3),"Phase 2 est."):pending("Cost per run"))+
+     '</div>'+
+     '<div class="eyebrow" style="margin:0 0 10px">Registration record</div>'+
+     '<dl class="kv">'+
+       '<dt>Owner</dt><dd>'+(a.owner==="—"?'<span class="pill dep">missing · blocks publication</span>':a.owner)+'</dd>'+
+       '<dt>Department</dt><dd>'+a.d+'</dd>'+
+       '<dt>Nova path</dt><dd>'+fmtPath(a.n)+'</dd>'+
+       '<dt>Platform name</dt><dd class="mono small">'+a.native+'</dd>'+
+       '<dt>Entitlement</dt><dd>'+(a.scope==="unset"?'<span class="pill dep">unset · blocks publication</span>':a.scope)+'</dd>'+
+       '<dt>AOP initiative</dt><dd><span class="pill dep">missing</span></dd>'+
+       '<dt>Eval set</dt><dd>'+(a.acc!=null?'<span class="pill cert">present · scheduled weekly</span>':'<span class="pill eval">not supplied</span>')+'</dd>'+
+     '</dl>'+
+     '<div class="eyebrow" style="margin:0 0 10px">Lifecycle</div>'+
+     '<div class="steps">'+steps.map((s,i)=>'<span class="'+(i<reached?"done":i===reached?"now":"")+'">'+s+'</span>').join("")+'</div>'+
+     '<div class="acts">'+
+       (a.acc!=null&&a.state!=="Certified"?'<button class="pri">Certify</button>':'')+
+       (a.acc==null?'<button class="pri">Request eval set from owner</button>':'')+
+       '<button>Open in '+a.plat+'</button><button>Deprecate</button>'+
+     '</div>'+
+   '</div>';
+  drawer.querySelector(".x").onclick=close;
+  drawer.classList.add("on");scrim.classList.add("on");
+};
+function close(){drawer.classList.remove("on");scrim.classList.remove("on")}
+scrim.onclick=close;
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+
+/* ---------------- tree ---------------- */
+const TREE=[
+ [1,"Nova","primary orchestrator","13,042 runs"],
+ [2,"Nova.Sales","domain router","6,235"],
+ [3,"forecast-update · inbound-lead-qualification · trial-inbound-response","",""],
+ [2,"Nova.Success","domain router","1,760"],
+ [3,"renewal-risk-summary · case-triage","",""],
+ [2,"Nova.HR","domain router","1,040"],
+ [3,"Benefits.enrolment-summary · interview-summary","",""],
+ [2,"Nova.Finance","domain router","670"],
+ [3,"expense-report-audit · journal-entry-prep","",""],
+ [2,"Nova.Legal","domain router","630"],
+ [3,"nda-triage · contract-review","",""],
+ [2,"Nova.Data · Nova.Marketing · Nova.Engineering · Nova.Security · Nova.Org","5 routers","2,707"]
+];
+document.getElementById("tree").innerHTML=TREE.map(([lvl,lbl,role,runs])=>
+ '<div class="n l'+lvl+'"><span class="lbl">'+lbl+'</span>'+(role?'<span class="r">'+role+'</span>':'')+'<i class="g"></i>'+(runs?'<span class="r">'+runs+'</span>':'')+'</div>').join("");
+</script>
+</body>
+</html>
